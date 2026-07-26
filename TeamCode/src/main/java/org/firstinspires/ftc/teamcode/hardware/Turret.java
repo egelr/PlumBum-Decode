@@ -35,14 +35,26 @@ public class Turret {
     public class leftFar implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
-            turretServo1.setPosition(0.76); //1
-            turretServo2.setPosition(0.76);
+            turretServo1.setPosition(0.765); //1
+            turretServo2.setPosition(0.765);
             return false;
         }
     }
 
     public Action leftFar() {
         return new Turret.leftFar();
+    }
+    public class rightFar implements Action {
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            turretServo1.setPosition(0.24); //1
+            turretServo2.setPosition(0.24);
+            return false;
+        }
+    }
+
+    public Action rightFar() {
+        return new Turret.rightFar();
     }
 
     public class farLeft implements Action {
@@ -57,23 +69,11 @@ public class Turret {
     public Action farLeft() {
         return new Turret.farLeft();
     }
-    public class farRight implements Action {
-        @Override
-        public boolean run(@NonNull TelemetryPacket packet) {
-            turretServo1.setPosition(0.5825); //0.665
-            turretServo2.setPosition(0.5825); //0.665
-            return false;
-        }
-    }
-
-    public Action farRight() {
-        return new Turret.farRight();
-    }
     public class halfRight1 implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
-            turretServo1.setPosition(0.695); //0.86
-            turretServo2.setPosition(0.695); //0.86
+            turretServo1.setPosition(0.705); //0.86
+            turretServo2.setPosition(0.705); //0.86
             return false;
         }
     }
@@ -142,11 +142,12 @@ public class Turret {
     public Action halfLeft2() {
         return new Turret.halfLeft2();
     }
+
     public class right implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
-            turretServo1.setPosition(0.24); //0.12
-            turretServo2.setPosition(0.24); //0
+            turretServo1.setPosition(0.12); //0.12
+            turretServo2.setPosition(0.12); //0
             return false;
         }
     }

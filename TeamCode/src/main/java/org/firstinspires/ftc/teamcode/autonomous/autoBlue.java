@@ -158,6 +158,7 @@ public class autoBlue extends LinearOpMode {
         Actions.runBlocking(
                 new SequentialAction(
                         turret.halfRight1(),
+                        new SleepAction(1),
                         intake.IntakeHolding(),
                         patternShooter.shootPatternMid(AprilTagDetector.lastPattern, "PGP"),
                         sorter.preset(),

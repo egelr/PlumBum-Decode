@@ -148,7 +148,7 @@ public class autoFarRedSide extends LinearOpMode {
         // -------------------- STEP 3: SHOOT ONCE (TEST) --------------------
         Actions.runBlocking(
                 new SequentialAction(
-                        turret.right(),
+                        turret.rightFar(),
                         detector.switchToAprilTagPipeline(),
                         intake.IntakeHolding(),
                         patternShooter.shootPatternFar(AprilTagDetector.lastPattern, "PGP"),
@@ -158,7 +158,7 @@ public class autoFarRedSide extends LinearOpMode {
                                 ballIntakeTrajectory2Action),
                         Shooting1TrajectoryAction,
                         detector.detectAprilTagAngleWithTimeout(1.0),
-                        turret.adjust(),
+                        //turret.adjust(),
                         intake.IntakeHolding(),
                         patternShooter.shootPatternFar(AprilTagDetector.lastPattern, "GPP"),
                         new ParallelAction(
@@ -167,7 +167,7 @@ public class autoFarRedSide extends LinearOpMode {
                         ),
                         Shooting2TrajectoryAction,
                         detector.detectAprilTagAngleWithTimeout(1.0),
-                        turret.adjust(),
+                        //turret.adjust(),
                         intake.IntakeHolding(),
                         patternShooter.shootPatternFar(AprilTagDetector.lastPattern, "PGP"),
                         ParkingTrajectoryAction
