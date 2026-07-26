@@ -10,7 +10,8 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;import o
 
 import java.util.List;
 
-@TeleOp(name = "StraightTeleOp")public class StraightTeleOp extends LinearOpMode {
+@TeleOp(name = "StraightTeleOp")
+public class StraightTeleOp extends LinearOpMode {
 
     // ----------------------------- DRIVETRAIN -----------------------------
     private Motor fL, fR, bL, bR;
@@ -26,10 +27,13 @@ import java.util.List;
     private static final int MAX_RPM = 6000;
     private static final int MAX_TICKS_PER_SEC = (MAX_RPM / 60) * CPR;
     private double targetVelocity = 0;
+    private boolean lastShootAllPressed = false;
 
     private final double SHOOTER_TOLERANCE_TICKS = 150.0;
     private final long SHOOTER_STABLE_TIME_MS = 300;
     private final ElapsedTime shooterStableTimer = new ElapsedTime();
+    private final ElapsedTime intakeWork = new ElapsedTime();
+
     private boolean shooterSpeedInRange = false;
     private boolean shooterReady = false;
 
@@ -45,14 +49,13 @@ import java.util.List;
 
     private boolean lastBallPresent = false;
     private boolean intakeEnabled = false;
-    private boolean lastShootAllPressed = false;
     private int ballCount = 0;
     private boolean ballDetectedLastLoop = false;
     private final ElapsedTime ballCooldown = new ElapsedTime();
     private static final double BALL_DISTANCE_F = 4.65;
     private static final double BALL_DISTANCE_B = 3.9;
 
-    private static final double BALL_COOLDOWN_MS = 200;
+    private static final double BALL_COOLDOWN_MS = 100;
     private boolean intakeRunning = false;
     private final ElapsedTime ballTimer = new ElapsedTime();
     private String sorterMoveError = "";
@@ -196,6 +199,7 @@ import java.util.List;
                     ballCooldown.reset();
 
                     if (ballCount >= 3) {
+                        intakeWork.reset();
                         intakeMotor.set(0);
                         transferMotor.set(0);
                         intakeRunning = false;
@@ -216,23 +220,25 @@ import java.util.List;
 
             // ----------------------------- SHOOT ALL -----------------------------
 
-            if (gamepad1.dpad_right && gamepad1.left_trigger < 0.5) {
+            boolean shootAllPressed =
+                    gamepad1.dpad_right && gamepad1.left_trigger < 0.5;
 
-                // EXACT one-time detection + aim like your example
+            if (shootAllPressed && !lastShootAllPressed) {
+
                 aimAtTagSnap_ExactlyLikeExample();
 
-
-                transferMotor.set(0.4);
+                transferMotor.set(0.5);
                 intakeMotor.set(OUTTAKE_INTAKE_POWER);
-
             }
 
+            lastShootAllPressed = shootAllPressed;
+
             if (gamepad1.dpad_left){
-                armServo.setPosition(0.49);
+                armServo.setPosition(0.41);
             }
 
             if (gamepad1.dpad_down){
-                armServo.setPosition(0.41);
+                armServo.setPosition(0.51);
             }
 
             // ----------------------------- PATTERN BUTTONS -----------------------------

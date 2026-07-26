@@ -17,11 +17,9 @@ import com.qualcomm.hardware.limelightvision.Limelight3A;
 
 import org.firstinspires.ftc.teamcode.MecanumDrive;
 import org.firstinspires.ftc.teamcode.hardware.Intake;
-import org.firstinspires.ftc.teamcode.hardware.Sorter;
-import org.firstinspires.ftc.teamcode.hardware.Transfer;
 import org.firstinspires.ftc.teamcode.hardware.Shooter;
-import org.firstinspires.ftc.teamcode.hardware.PatternShooter;
 import org.firstinspires.ftc.teamcode.hardware.Turret;
+import org.firstinspires.ftc.teamcode.hardware.Block;
 import org.firstinspires.ftc.teamcode.hardware.AprilTagDetector;
 
 @Config
@@ -45,12 +43,10 @@ public class autoBlueFarSide extends LinearOpMode {
         MecanumDrive drive = new MecanumDrive(hardwareMap, initialPose);
 
         // Subsystems
-        Sorter sorter = new Sorter(hardwareMap);
         Shooter shooter = new Shooter(hardwareMap);
-        Transfer transfer = new Transfer(hardwareMap);
-        PatternShooter patternShooter = new PatternShooter(shooter, transfer, sorter);
         Turret turret = new Turret(hardwareMap);
         Intake intake = new Intake(hardwareMap);
+        Block block = new Block(hardwareMap);
 
         // -------------------- LIMELIGHT (WORKING-STYLE DETECTOR) --------------------
         Limelight3A limelight = hardwareMap.get(Limelight3A.class, "limelight");
@@ -94,8 +90,8 @@ public class autoBlueFarSide extends LinearOpMode {
 
 
         // Preset transfer
-        Actions.runBlocking(transfer.preset());
-        Actions.runBlocking(turret.farAutoBluePreset());
+        Actions.runBlocking(turret.leftFar());
+        Actions.runBlocking(block.closed());
 
         // -------------------- INIT LOOP (PREVIEW) --------------------
         while (!isStarted() && !isStopRequested()) {
@@ -116,62 +112,31 @@ public class autoBlueFarSide extends LinearOpMode {
         waitForStart();
         if (isStopRequested()) return;
 
-        // -------------------- STEP 1: MOVE + TURRET --------------------
-        Actions.runBlocking(
-                new ParallelAction(
-                        //shooter.ShooterOnFar(),
-                        sorter.loadedBalls(),
-                        detector.detectWithTimeout(4),
-                        shooter.ShooterOn()
-                )
-        );
-
-        // -------------------- STEP 2: DETECT (SAME STYLE AS YOUR WORKING CODE) --------------------
-
-
-        // Fallback logic (same idea as before)
-        if (AprilTagDetector.lastPattern == null) AprilTagDetector.lastPattern = TARGET_PATTERN;
-        //if (desired == null) desired = "PPG";
-        //desired = desired.toUpperCase();
-        if (AprilTagDetector.lastPattern.length() != 3) AprilTagDetector.lastPattern = "PPG";
-
-        Integer usedTagId = AprilTagDetector.lastTagId;
-
-        telemetry.addData("Tag ID used", usedTagId);
-        telemetry.addData("Desired pattern (final)", AprilTagDetector.lastPattern);
-
-        telemetry.addData("Loaded pattern", sorter.getPatternString());
-        telemetry.addData("Ball1", sorter.getBall1String());
-        telemetry.addData("Ball2", sorter.getBall2String());
-        telemetry.addData("Ball3", sorter.getBall3String());
-        telemetry.update();
-
-        // -------------------- STEP 3: SHOOT ONCE (TEST) --------------------
         Actions.runBlocking(
                 new SequentialAction(
-                        turret.leftFar(),
+                        shooter.ShooterOnFar(),
                         detector.switchToAprilTagPipeline(),
+                        detector.detectAprilTagAngleWithTimeout(1.0),
+                        block.open(),
                         intake.IntakeHolding(),
-                        patternShooter.shootPatternFar(AprilTagDetector.lastPattern, "PGP"),
+                        new SleepAction(300)/*,
                         ballIntakeTrajectoryAction,
                         new ParallelAction(
-                                sorter.intakeAndLoadThree(),
+                                intake.IntakeOn(),
                                 ballIntakeTrajectory2Action),
                         Shooting1TrajectoryAction,
                         detector.detectAprilTagAngleWithTimeout(1.0),
                         turret.adjust(),
                         intake.IntakeHolding(),
-                        patternShooter.shootPatternFar(AprilTagDetector.lastPattern, "GPP"),
                         new ParallelAction(
-                                sorter.intakeAndLoadThree(),
+                                intake.IntakeOn(),
                                 ballIntake2TrajectoryAction
                         ),
                         Shooting2TrajectoryAction,
                         detector.detectAprilTagAngleWithTimeout(1.0),
                         turret.adjust(),
                         intake.IntakeHolding(),
-                        patternShooter.shootPatternFar(AprilTagDetector.lastPattern, "PGP"),
-                        ParkingTrajectoryAction
+                        ParkingTrajectoryAction*/
 
                 )
         );
