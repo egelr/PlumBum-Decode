@@ -13,6 +13,7 @@ import com.qualcomm.robotcore.hardware.DistanceSensor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.Variables;
@@ -26,10 +27,14 @@ public class Intake {
     private final DistanceSensor sensorDistanceFront;
     private final ColorSensor sensorColorBack;
     private final DistanceSensor sensorDistanceBack;
+
     private static final double BALL_DISTANCE_F = 4.65;
     private static final double BALL_DISTANCE_B = 3.9;
-    private static final double BALL_COOLDOWN_MS = 200;
+    private static final double BALL_COOLDOWN_MS = 75;
+    private static final double INTAKE_TIMEOUT_S = 3.0;
+
     private ElapsedTime ballCooldown = new ElapsedTime();
+
     public Intake(HardwareMap hardwareMap) {
         intakeMotor = hardwareMap.get(DcMotorEx.class, "intakeMotor");
         transferMotor = hardwareMap.get(DcMotorEx.class, "transferMotor");
@@ -42,100 +47,123 @@ public class Intake {
 
     public class IntakeOff implements Action {
         private boolean initialized = false;
+
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
             if (!initialized) {
                 intakeMotor.setPower(0);
                 transferMotor.setPower(0);
-                //timer.reset();
                 initialized = true;
             }
             return false;
         }
     }
-    public  Action IntakeOff() {
+
+    public Action IntakeOff() {
         return new Intake.IntakeOff();
     }
+
     public class IntakeHolding implements Action {
         private boolean initialized = false;
+
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
             if (!initialized) {
-                intakeMotor.setPower(0.4);
-                transferMotor.setPower(0.8);
-                //timer.reset();
+                intakeMotor.setPower(0.8);
+                transferMotor.setPower(0.4);
                 initialized = true;
             }
             return false;
         }
     }
-    public  Action IntakeHolding() {
+
+    public Action IntakeHolding() {
         return new Intake.IntakeHolding();
     }
 
     public class IntakeOn implements Action {
         private boolean initialized = false;
+        private final ElapsedTime actionTimer = new ElapsedTime();
+
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
             if (!initialized) {
                 intakeMotor.setPower(1);
                 transferMotor.setPower(0.3);
-                initialized = true;
                 intakeRunning = true;
                 ballCount = 0;
                 ballDetectedLastLoop = false;
                 ballCooldown.reset();
-                if (intakeRunning) {
-                    double distance_F = sensorDistanceFront.getDistance(DistanceUnit.CM);
-                    double distance_B = sensorDistanceBack.getDistance(DistanceUnit.CM);
-
-                    boolean ballPresent = (distance_F < BALL_DISTANCE_F) ||(distance_B < BALL_DISTANCE_B);
-
-                    if (ballPresent && !ballDetectedLastLoop &&
-                            ballCooldown.milliseconds() > BALL_COOLDOWN_MS) {
-
-                        ballCount++;
-                        ballCooldown.reset();
-
-                        if (ballCount >= 3) {
-                            intakeMotor.setPower(0);
-                            transferMotor.setPower(0);
-                            intakeRunning = false;
-                        }
-                    }
-
-                    ballDetectedLastLoop = ballPresent;
-                }
+                actionTimer.reset();
+                initialized = true;
             }
 
-            return false;
+            double distance_F = sensorDistanceFront.getDistance(DistanceUnit.CM);
+            double distance_B = sensorDistanceBack.getDistance(DistanceUnit.CM);
+
+            if (intakeRunning) {
+                boolean ballPresent = (distance_F < BALL_DISTANCE_F) || (distance_B < BALL_DISTANCE_B);
+
+                if (ballPresent && !ballDetectedLastLoop &&
+                        ballCooldown.milliseconds() > BALL_COOLDOWN_MS) {
+                    ballCount++;
+                    ballCooldown.reset();
+
+                    if (ballCount >= 3) {
+                        intakeMotor.setPower(0.1);
+                        transferMotor.setPower(0);
+                        intakeRunning = false;
+                    }
+                }
+
+                ballDetectedLastLoop = ballPresent;
+            }
+
+            if (actionTimer.seconds() > INTAKE_TIMEOUT_S && intakeRunning) {
+                intakeMotor.setPower(0);
+                transferMotor.setPower(0);
+                intakeRunning = false;
+                packet.put("Intake Timeout Hit", true);
+            }
+
+            packet.put("Intake Distance F (cm)", distance_F);
+            packet.put("Intake Distance B (cm)", distance_B);
+            packet.put("Intake Threshold F (cm)", BALL_DISTANCE_F);
+            packet.put("Intake Threshold B (cm)", BALL_DISTANCE_B);
+            packet.put("Intake Ball Count", ballCount);
+            packet.put("Intake Ball Detected Now", (distance_F < BALL_DISTANCE_F) || (distance_B < BALL_DISTANCE_B));
+            packet.put("Intake Running", intakeRunning);
+
+            return intakeRunning;
         }
     }
-    public  Action IntakeOn() {
+
+    public Action IntakeOn() {
         return new Intake.IntakeOn();
     }
 
     public class IntakeBack implements Action {
         private boolean initialized = false;
+
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
             if (!initialized) {
                 intakeMotor.setPower(-1);
-                //timer.reset();
                 initialized = true;
             }
             return false;
         }
     }
-    public  Action IntakeBack() {
+
+    public Action IntakeBack() {
         return new Intake.IntakeBack();
     }
+
     public class preset implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
             return false;
         }
-
     }
 
     public Action preset() {

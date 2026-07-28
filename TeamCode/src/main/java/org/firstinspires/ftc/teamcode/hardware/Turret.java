@@ -35,14 +35,26 @@ public class Turret {
     public class leftFar implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
-            turretServo1.setPosition(0.765); //1
-            turretServo2.setPosition(0.765);
+            turretServo1.setPosition(0.79); //1
+            turretServo2.setPosition(0.79);
             return false;
         }
     }
 
     public Action leftFar() {
         return new Turret.leftFar();
+    }
+    public class leftFar2 implements Action {
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            turretServo1.setPosition(0.775); //1
+            turretServo2.setPosition(0.775);
+            return false;
+        }
+    }
+
+    public Action leftFar2() {
+        return new Turret.leftFar2();
     }
     public class rightFar implements Action {
         @Override

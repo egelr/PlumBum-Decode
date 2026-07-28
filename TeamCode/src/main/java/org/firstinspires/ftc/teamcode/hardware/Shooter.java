@@ -18,27 +18,21 @@ public class Shooter {
     private final DcMotorEx shooterLeft, shooterRight;
     private final Servo shooterAngleServo;
 
-    // Timers
-    private final ElapsedTime actionTimer = new ElapsedTime();
-    private final ElapsedTime loopTimer = new ElapsedTime();
+    private static final int CPR = 28;
+    private static final int MAX_RPM = 6000;
+    private static final int MAX_TICKS_PER_SEC = (MAX_RPM / 60) * CPR;
 
-    // PIDF state
-    private double integral = 0.0;
-    private double lastError = 0.0;
+    private static final double VELOCITY_P = 50;
+    private static final double VELOCITY_I = 0;
+    private static final double VELOCITY_D = 0.001;
+    private static final double VELOCITY_F = 11.7;
 
-    // --- Motor constants (goBILDA 6000RPM) ---
-    private static final double MAX_RPM = 6000.0;
+    private static final double SHOOTER_TOLERANCE_TICKS = 150.0;
+    private static final long SHOOTER_STABLE_TIME_MS = 300;
 
-    // goBILDA / REV through FTC SDK "getVelocity()" is typically in ticks/sec
-    // For goBILDA Yellow Jacket encoder: 28 "counts" per motor rev (common FTC convention).
-    private static final double TICKS_PER_REV = 28.0;
+    private static final double READY_TIMEOUT_S = 1.5;
 
-    // Finish conditions (you can move to Variables if you want)
-    private static final double READY_RPM_TOL = 75;     // tolerance in RPM
-    private static final double READY_TIMEOUT_S = 1.0;  // seconds
-
-    // Anti-windup clamp (power-ish scale after multiplying by kI)
-    private static final double INTEGRAL_CLAMP = 3000.0; // clamp raw integral (RPM*s). Tune if needed.
+    private double targetVelocity = 0.0;
 
     public Shooter(HardwareMap hardwareMap) {
         shooterAngleServo = hardwareMap.get(Servo.class, "shooterAngleServo");
@@ -48,106 +42,55 @@ public class Shooter {
 
         shooterLeft.setDirection(DcMotor.Direction.REVERSE);
 
-        // Custom control => RUN_WITHOUT_ENCODER (we only read encoder for measurement)
         shooterLeft.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        shooterLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        shooterLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        shooterLeft.setVelocityPIDFCoefficients(VELOCITY_P, VELOCITY_I, VELOCITY_D, VELOCITY_F);
 
-        shooterRight.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         shooterRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         shooterLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         shooterRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-
-        loopTimer.reset();
     }
 
-    // -------------------- Helpers --------------------
+    private void setShooterVelocity(double speed01) {
+        double clipped = Range.clip(speed01, 0.0, 1.0);
+        targetVelocity = MAX_TICKS_PER_SEC * clipped;
 
-    /** Left motor RPM from encoder velocity. */
-    private double getLeftRpm() {
-        // ticks/sec -> rev/sec -> RPM
-        double ticksPerSecond = shooterLeft.getVelocity();
-        return (ticksPerSecond / TICKS_PER_REV) * 60.0;
+        shooterLeft.setVelocity(targetVelocity);
+
+        double power = targetVelocity / MAX_TICKS_PER_SEC;
+        power = Range.clip(power, 0.0, 1.0);
+        shooterRight.setPower(power);
     }
 
-    /**
-     * If your right motor encoder is reliable too, you can average them.
-     * For simplicity + robustness, we regulate based on left RPM.
-     */
-    private double getShooterRpm() {
-        return getLeftRpm();
+    private double getMeasuredVelocity() {
+        return shooterLeft.getVelocity();
     }
 
-    private void resetPid() {
-        integral = 0.0;
-        lastError = 0.0;
-        loopTimer.reset();
+    private boolean isInRange() {
+        return targetVelocity > 0 &&
+                Math.abs(getMeasuredVelocity() - targetVelocity) < SHOOTER_TOLERANCE_TICKS;
     }
 
-    private void setShooterPower(double pwr) {
-        pwr = Range.clip(pwr, 0.0, 1.0);
-        shooterLeft.setPower(pwr);
-        shooterRight.setPower(pwr);
+    public boolean isShooterReady() {
+        return isInRange();
     }
 
-    private boolean atSpeed(double targetRpm) {
-        return Math.abs(getShooterRpm() - targetRpm) <= READY_RPM_TOL;
+    public double getTargetVelocity() {
+        return targetVelocity;
     }
 
-    /**
-     * Custom PIDF that outputs motor power [0..1].
-     * Uses Variables.shooter_kP/kI/kD/kF
-     *
-     * IMPORTANT: Make sure you define these in Variables:
-     *  public static double shooter_kP = ...;
-     *  public static double shooter_kI = ...;
-     *  public static double shooter_kD = ...;
-     *  public static double shooter_kF = ...;
-     */
-    private double updatePidf(double targetRpm) {
-        double currentRpm = getShooterRpm();
-        double error = targetRpm - currentRpm;
-
-        double dt = loopTimer.seconds();
-        loopTimer.reset();
-        if (dt < 1e-4) dt = 1e-4;
-
-        // Integral (RPM*s), clamp to prevent windup
-        integral += error * dt;
-        integral = Range.clip(integral, -INTEGRAL_CLAMP, INTEGRAL_CLAMP);
-
-        // Derivative (RPM/s)
-        double derivative = (error - lastError) / dt;
-        lastError = error;
-
-        // Feedforward: map target RPM into base power
-        // If MAX_RPM is accurate for your build, kF ~ 1 is a good start.
-        double ff = (targetRpm / MAX_RPM);
-
-        double out =
-                (Variables.shooter_kP * error) +
-                        (Variables.shooter_kI * integral) +
-                        (Variables.shooter_kD * derivative) +
-                        (Variables.shooter_kF * ff);
-
-        return Range.clip(out, 0.0, 1.0);
-    }
-
-    private double speedToTargetRpm(double speed01) {
-        speed01 = Range.clip(speed01, 0.0, 1.0);
-        return MAX_RPM * speed01;
-    }
-
-    // -------------------- Actions --------------------
-
-    private class ShooterSpinToSpeed implements Action {
+    private class ShooterSpinUp implements Action {
         private final double speed01;
         private final double anglePos;
 
         private boolean initialized = false;
-        private double targetRpm = 0.0;
+        private boolean stableTimerStarted = false;
 
-        ShooterSpinToSpeed(double speed01, double anglePos) {
+        private final ElapsedTime actionTimer = new ElapsedTime();
+        private final ElapsedTime stableTimer = new ElapsedTime();
+
+        ShooterSpinUp(double speed01, double anglePos) {
             this.speed01 = speed01;
             this.anglePos = anglePos;
         }
@@ -156,52 +99,60 @@ public class Shooter {
         public boolean run(@NonNull TelemetryPacket packet) {
             if (!initialized) {
                 shooterAngleServo.setPosition(anglePos);
+                setShooterVelocity(speed01);
 
-                targetRpm = speedToTargetRpm(speed01);
-
-                resetPid();
                 actionTimer.reset();
+                stableTimerStarted = false;
                 initialized = true;
             }
 
-            double power = updatePidf(targetRpm);
-            setShooterPower(power);
+            double measured = getMeasuredVelocity();
 
-            // Telemetry for tuning
-            packet.put("Shooter TargetRPM", targetRpm);
-            packet.put("Shooter RPM", getShooterRpm());
-            packet.put("Shooter ErrorRPM", targetRpm - getShooterRpm());
-            packet.put("Shooter Power", power);
+            packet.put("Shooter Target (ticks/s)", targetVelocity);
+            packet.put("Shooter Measured (ticks/s)", measured);
+            packet.put("Shooter Error (ticks/s)", targetVelocity - measured);
+            packet.put("Shooter Ready", isInRange());
 
-            // End when ready or timed out
-            if (atSpeed(targetRpm) || actionTimer.seconds() > READY_TIMEOUT_S) {
+            if (isInRange()) {
+                if (!stableTimerStarted) {
+                    stableTimerStarted = true;
+                    stableTimer.reset();
+                }
+                if (stableTimer.milliseconds() >= SHOOTER_STABLE_TIME_MS) {
+                    return false;
+                }
+            } else {
+                stableTimerStarted = false;
+            }
+
+            if (actionTimer.seconds() > READY_TIMEOUT_S) {
                 return false;
             }
+
             return true;
         }
     }
 
-    /** Near shot (uses Variables.shooterSpeedNear, Variables.shooterAngleMid unless you have a Near angle). */
-
-    /** Mid shot (your old ShooterOn). */
     public Action ShooterOn() {
-        return new ShooterSpinToSpeed(Variables.shooterSpeedAuto, Variables.shooterAngleAuto);
+        return new ShooterSpinUp(Variables.shooterSpeedAuto, Variables.shooterAngleAuto);
     }
 
-    /** Far shot. */
     public Action ShooterOnFar() {
-        return new ShooterSpinToSpeed(Variables.shooterSpeedFarAuto, Variables.shooterAngleFarAuto);
+        return new ShooterSpinUp(Variables.shooterSpeedFarAuto, Variables.shooterAngleFarAuto);
     }
 
-    public class ShooterOff implements Action {
+    private class ShooterStop implements Action {
         private boolean initialized = false;
 
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
             if (!initialized) {
                 shooterAngleServo.setPosition(0);
-                setShooterPower(0.0);
-                resetPid();
+
+                targetVelocity = 0;
+                shooterLeft.setVelocity(0);
+                shooterRight.setPower(0);
+
                 initialized = true;
             }
             return false;
@@ -209,6 +160,6 @@ public class Shooter {
     }
 
     public Action ShooterOff() {
-        return new ShooterOff();
+        return new ShooterStop();
     }
 }

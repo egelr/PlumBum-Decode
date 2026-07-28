@@ -184,6 +184,9 @@ public class StraightTeleOp extends LinearOpMode {
                 if (gamepad1.left_bumper) {
                     intakeMotor.set(-1);
                 }
+                if (gamepad1.right_bumper) {
+                    intakeMotor.set(0.2);
+                }
             }
 
             if (intakeRunning) {
@@ -200,7 +203,7 @@ public class StraightTeleOp extends LinearOpMode {
 
                     if (ballCount >= 3) {
                         intakeWork.reset();
-                        intakeMotor.set(0);
+                        intakeMotor.set(0.1);
                         transferMotor.set(0);
                         intakeRunning = false;
                     }
@@ -227,7 +230,7 @@ public class StraightTeleOp extends LinearOpMode {
 
                 aimAtTagSnap_ExactlyLikeExample();
 
-                transferMotor.set(0.5);
+                transferMotor.set(0.45);
                 intakeMotor.set(OUTTAKE_INTAKE_POWER);
             }
 
@@ -238,7 +241,7 @@ public class StraightTeleOp extends LinearOpMode {
             }
 
             if (gamepad1.dpad_down){
-                armServo.setPosition(0.51);
+                armServo.setPosition(0.5);
             }
 
             // ----------------------------- PATTERN BUTTONS -----------------------------

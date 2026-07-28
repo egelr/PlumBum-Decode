@@ -24,7 +24,7 @@ public class Variables {
     public static final double shooterAngleMid = 0.25;
     public static final double shooterAngleFar = 0.46;
 
-    public static final double shooterAngleFarAuto = 0.31;
+    public static final double shooterAngleFarAuto = 0.46;
 
 
 
