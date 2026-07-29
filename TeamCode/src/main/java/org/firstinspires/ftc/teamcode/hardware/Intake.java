@@ -28,8 +28,8 @@ public class Intake {
     private final ColorSensor sensorColorBack;
     private final DistanceSensor sensorDistanceBack;
 
-    private static final double BALL_DISTANCE_F = 4.2;
-    private static final double BALL_DISTANCE_B = 4;
+    private static final double BALL_DISTANCE_F = 4.8;
+    private static final double BALL_DISTANCE_B = 4.2;
     private static final double BALL_COOLDOWN_MS = 75;
     private static final double INTAKE_TIMEOUT_S = 2.5;
 

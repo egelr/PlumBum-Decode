@@ -59,7 +59,7 @@ public class StraightTeleOp extends LinearOpMode {
     private int ballCount = 0;
     private boolean ballDetectedLastLoop = false;
     private final ElapsedTime ballCooldown = new ElapsedTime();
-    private static final double BALL_DISTANCE_F = 4.2;
+    private static final double BALL_DISTANCE_F = 4.6;
     private static final double BALL_DISTANCE_B = 4;
 
     private static final double BALL_COOLDOWN_MS = 100;
@@ -207,10 +207,12 @@ public class StraightTeleOp extends LinearOpMode {
 
                     ballCount++;
                     ballCooldown.reset();
+                    telemetry.addData("Ball count", ballCount);
+                    telemetry.update();
 
                     if (ballCount >= 3) {
                         intakeWork.reset();
-                        intakeMotor.set(0.3);
+                        intakeMotor.set(0);
                         transferMotor.set(0);
                         intakeRunning = false;
                     }
@@ -336,6 +338,12 @@ public class StraightTeleOp extends LinearOpMode {
             telemetry.addData("TagID", currentTagId);
             telemetry.addData("tx", "%.2f", lastTx);
             telemetry.addData("area", "%.4f", lastArea);
+
+            double distance_F = sensorDistanceFront.getDistance(DistanceUnit.CM);
+            double distance_B = sensorDistanceBack.getDistance(DistanceUnit.CM);
+
+            telemetry.addData("Dist Front (cm)", "%.2f", distance_F);
+            telemetry.addData("Dist Back  (cm)", "%.2f", distance_B);
 
             if (!sorterMoveError.isEmpty()) telemetry.addLine("ERR: " + sorterMoveError);
 
