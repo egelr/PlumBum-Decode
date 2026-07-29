@@ -404,6 +404,7 @@ public class StraightTeleOp extends LinearOpMode {
         if (tagid == 20 && far == true) turretDeg -= 2;
         if (tagid == 24 && far == true) turretDeg += 2;
 
+        
         // turretDeg -> servoDeg using gear ratio (EXACT)
         double servoDeg = turretDeg / GEAR_RATIO / 360.0;
 
