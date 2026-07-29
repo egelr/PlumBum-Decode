@@ -28,10 +28,10 @@ public class Intake {
     private final ColorSensor sensorColorBack;
     private final DistanceSensor sensorDistanceBack;
 
-    private static final double BALL_DISTANCE_F = 4.65;
-    private static final double BALL_DISTANCE_B = 3.9;
+    private static final double BALL_DISTANCE_F = 4.2;
+    private static final double BALL_DISTANCE_B = 4;
     private static final double BALL_COOLDOWN_MS = 75;
-    private static final double INTAKE_TIMEOUT_S = 3.0;
+    private static final double INTAKE_TIMEOUT_S = 2.5;
 
     private ElapsedTime ballCooldown = new ElapsedTime();
 
@@ -69,7 +69,7 @@ public class Intake {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
             if (!initialized) {
-                intakeMotor.setPower(0.8);
+                intakeMotor.setPower(0.9);
                 transferMotor.setPower(0.4);
                 initialized = true;
             }
@@ -110,7 +110,7 @@ public class Intake {
                     ballCooldown.reset();
 
                     if (ballCount >= 3) {
-                        intakeMotor.setPower(0.1);
+                        intakeMotor.setPower(0.3);
                         transferMotor.setPower(0);
                         intakeRunning = false;
                     }

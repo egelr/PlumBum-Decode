@@ -37,8 +37,15 @@ public class StraightTeleOp extends LinearOpMode {
     private boolean shooterSpeedInRange = false;
     private boolean shooterReady = false;
 
-    private static final double OUTTAKE_INTAKE_POWER = 0.8;
+    private static final double OUTTAKE_INTAKE_POWER = 0.9;
     private boolean intakeWasEnabledBeforeShootAll = false;
+
+    // ----------------------------- ARM AUTO OPEN/CLOSE -----------------------------
+    private static final double ARM_OPEN_POS = 0.51;
+    private static final double ARM_CLOSED_POS = 0.41;
+    private static final double ARM_AUTO_CLOSE_DELAY_S = 2.0;
+    private final ElapsedTime armAutoTimer = new ElapsedTime();
+    private boolean armAutoClosePending = false;
 
     // ----------------------------- SENSORS -----------------------------
     private ColorSensor sensorColorFront, sensorColorBack;
@@ -52,8 +59,8 @@ public class StraightTeleOp extends LinearOpMode {
     private int ballCount = 0;
     private boolean ballDetectedLastLoop = false;
     private final ElapsedTime ballCooldown = new ElapsedTime();
-    private static final double BALL_DISTANCE_F = 4.65;
-    private static final double BALL_DISTANCE_B = 3.9;
+    private static final double BALL_DISTANCE_F = 4.2;
+    private static final double BALL_DISTANCE_B = 4;
 
     private static final double BALL_COOLDOWN_MS = 100;
     private boolean intakeRunning = false;
@@ -185,7 +192,7 @@ public class StraightTeleOp extends LinearOpMode {
                     intakeMotor.set(-1);
                 }
                 if (gamepad1.right_bumper) {
-                    intakeMotor.set(0.2);
+                    intakeMotor.set(0.3);
                 }
             }
 
@@ -203,7 +210,7 @@ public class StraightTeleOp extends LinearOpMode {
 
                     if (ballCount >= 3) {
                         intakeWork.reset();
-                        intakeMotor.set(0.1);
+                        intakeMotor.set(0.3);
                         transferMotor.set(0);
                         intakeRunning = false;
                     }
@@ -213,8 +220,8 @@ public class StraightTeleOp extends LinearOpMode {
             }
 
             if (gamepad1.share){
-                turretServo1.setPosition(0.93);
-                turretServo2.setPosition(0.93);
+                turretServo1.setPosition(0.95);
+                turretServo2.setPosition(0.95);
             }
             if (gamepad1.options){
                 turretServo1.setPosition(0.07);
@@ -230,18 +237,30 @@ public class StraightTeleOp extends LinearOpMode {
 
                 aimAtTagSnap_ExactlyLikeExample();
 
-                transferMotor.set(0.45);
+                transferMotor.set(0.5);
                 intakeMotor.set(OUTTAKE_INTAKE_POWER);
+
+                armServo.setPosition(ARM_OPEN_POS);
+                armAutoTimer.reset();
+                armAutoClosePending = true;
             }
 
             lastShootAllPressed = shootAllPressed;
 
+            if (armAutoClosePending && armAutoTimer.seconds() >= ARM_AUTO_CLOSE_DELAY_S) {
+                armServo.setPosition(ARM_CLOSED_POS);
+                armAutoClosePending = false;
+                intakeRunning = true;
+            }
+
             if (gamepad1.dpad_left){
                 armServo.setPosition(0.41);
+                armAutoClosePending = false;
             }
 
             if (gamepad1.dpad_down){
-                armServo.setPosition(0.5);
+                armServo.setPosition(0.51);
+                armAutoClosePending = false;
             }
 
             // ----------------------------- PATTERN BUTTONS -----------------------------
@@ -305,6 +324,9 @@ public class StraightTeleOp extends LinearOpMode {
             telemetry.addData("TargetVel", targetVelocity);
             telemetry.addData("MeasuredVel", measuredVel);
             telemetry.addData("ShooterReady", shooterReady);
+
+            telemetry.addData("ArmAutoClosePending", armAutoClosePending);
+            telemetry.addData("ArmAutoTimer (s)", armAutoTimer.seconds());
 
 
             telemetry.addData("ShootAllRunning", shootAllRunning);
