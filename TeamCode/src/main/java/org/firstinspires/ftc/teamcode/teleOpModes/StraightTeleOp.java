@@ -65,6 +65,9 @@ public class StraightTeleOp extends LinearOpMode {
     private static final double BALL_COOLDOWN_MS = 100;
     private boolean intakeRunning = false;
     private final ElapsedTime ballTimer = new ElapsedTime();
+    private final ElapsedTime ballStuckTimer = new ElapsedTime();
+    private boolean ballCurrentlySeen = false;
+    private static final double BALL_STUCK_TIME = 500;
     private String sorterMoveError = "";
 
 // ----------------------------- KICKER STATE MACHINE ----------------------------
@@ -216,6 +219,19 @@ public class StraightTeleOp extends LinearOpMode {
                         transferMotor.set(0);
                         intakeRunning = false;
                     }
+                }
+
+                if (ballPresent) {
+                    if (!ballCurrentlySeen) {
+                        ballCurrentlySeen = true;
+                        ballStuckTimer.reset();
+                    } else if (ballStuckTimer.milliseconds() >= BALL_STUCK_TIME) {
+                        intakeMotor.set(0);
+                        transferMotor.set(0);
+                        intakeRunning = false;
+                    }
+                } else {
+                    ballCurrentlySeen = false;
                 }
 
                 ballDetectedLastLoop = ballPresent;
