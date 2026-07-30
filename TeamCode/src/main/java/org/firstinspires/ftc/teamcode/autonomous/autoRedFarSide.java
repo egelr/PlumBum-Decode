@@ -60,33 +60,26 @@ public class autoRedFarSide extends LinearOpMode {
                 .strafeToLinearHeading(new Vector2d(13, 25), Math.toRadians(0));
         TrajectoryActionBuilder ballIntakeTrajectory2 = ballIntakeTrajectory.endTrajectory().fresh()
                 .setReversed(false)
-                .lineToX(20)
-                .waitSeconds(0.1)
                 .lineToX(28);
         TrajectoryActionBuilder Shooting1Trajectory = ballIntakeTrajectory.endTrajectory().fresh()
                 .setReversed(true)
                 .strafeToLinearHeading(new Vector2d(2, 0), Math.toRadians(0));
         TrajectoryActionBuilder ballIntake2Trajectory = Shooting1Trajectory.endTrajectory().fresh()
                 .setReversed(false)
-                .lineToX(37)
-                .waitSeconds(0.1)
+                .lineToX(40)
                 .lineToX(45);
         TrajectoryActionBuilder Shooting2Trajectory = ballIntake2Trajectory.endTrajectory().fresh()
                 .setReversed(true)
                 .strafeToLinearHeading(new Vector2d(5, 0), Math.toRadians(0));
         TrajectoryActionBuilder BallIntake3Trajectory = Shooting2Trajectory.endTrajectory().fresh()
                 .setReversed(false)
-                .lineToX(37)
-                .waitSeconds(0.1)
-                .lineToX(45);
+                .strafeToLinearHeading(new Vector2d(45, 25), Math.toRadians(0));
         TrajectoryActionBuilder Shooting3Trajectory = BallIntake3Trajectory.endTrajectory().fresh()
                 .setReversed(true)
                 .strafeToLinearHeading(new Vector2d(5, 0), Math.toRadians(0));
         TrajectoryActionBuilder BallIntake4Trajectory = Shooting3Trajectory.endTrajectory().fresh()
                 .setReversed(false)
-                .lineToX(37)
-                .waitSeconds(0.1)
-                .lineToX(45);
+                .strafeToLinearHeading(new Vector2d(45, 25), Math.toRadians(0));
         TrajectoryActionBuilder Shooting4Trajectory = BallIntake4Trajectory.endTrajectory().fresh()
                 .setReversed(true)
                 .strafeToLinearHeading(new Vector2d(5, 0), Math.toRadians(0));
@@ -133,19 +126,21 @@ public class autoRedFarSide extends LinearOpMode {
         Actions.runBlocking(
                 new SequentialAction(
                         shooter.ShooterOnFar(),
+                        new SleepAction(0.5),
                         detector.switchToAprilTagPipeline(),
                         detector.detectAprilTagAngleWithTimeout(1.0),
                         turret.adjust(),
+                        new SleepAction(0.3),
                         block.open(),
                         new SleepAction(0.2),
                         intake.IntakeHolding(),
-                        new SleepAction(2),
+                        new SleepAction(1.5),
                         new ParallelAction(
                                 ballIntakeTrajectoryAction,
                                 block.closed()
                         ),
                         new ParallelAction(
-                                intake.IntakeOn(),
+                                intake.IntakeOn1(),
                                 ballIntakeTrajectory2Action
                         ),
                         new ParallelAction(
@@ -154,10 +149,11 @@ public class autoRedFarSide extends LinearOpMode {
                         ),
                         detector.detectAprilTagAngleWithTimeout(1.0),
                         turret.adjust(),
+                        new SleepAction(0.3),
                         block.open(),
                         new SleepAction(0.2),
                         intake.IntakeHolding(),
-                        new SleepAction(2),
+                        new SleepAction(1.5),
                         block.closed(),
                         new ParallelAction(
                                 intake.IntakeOn(),
@@ -169,10 +165,11 @@ public class autoRedFarSide extends LinearOpMode {
                                 ),
         detector.detectAprilTagAngleWithTimeout(1.0),
                         turret.adjust(),
+                        new SleepAction(0.3),
                         block.open(),
                         new SleepAction(0.2),
                         intake.IntakeHolding(),
-                        new SleepAction(2),
+                        new SleepAction(1.5),
                         block.closed(),
                         new ParallelAction(
                                 intake.IntakeOn(),
@@ -184,10 +181,11 @@ public class autoRedFarSide extends LinearOpMode {
                         ),
                         detector.detectAprilTagAngleWithTimeout(1.0),
                         turret.adjust(),
+                        new SleepAction(0.3),
                         block.open(),
                         new SleepAction(0.2),
                         intake.IntakeHolding(),
-                        new SleepAction(2),
+                        new SleepAction(1.5),
                         block.closed(),
                         new ParallelAction(
                                 intake.IntakeOn(),
@@ -200,7 +198,7 @@ public class autoRedFarSide extends LinearOpMode {
                         detector.detectAprilTagAngleWithTimeout(1.0),
                         turret.adjust(),
                         block.open(),
-                        new SleepAction(0.2),
+                        new SleepAction(0.3),
                         intake.IntakeHolding(),
                         new SleepAction(2)
                 )

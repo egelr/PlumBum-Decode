@@ -59,8 +59,8 @@ public class StraightTeleOp extends LinearOpMode {
     private int ballCount = 0;
     private boolean ballDetectedLastLoop = false;
     private final ElapsedTime ballCooldown = new ElapsedTime();
-    private static final double BALL_DISTANCE_F = 4.6;
-    private static final double BALL_DISTANCE_B = 4;
+    private static final double BALL_DISTANCE_F = 3.4;
+    private static final double BALL_DISTANCE_B = 4.1;
 
     private static final double BALL_COOLDOWN_MS = 100;
     private boolean intakeRunning = false;
@@ -399,12 +399,12 @@ public class StraightTeleOp extends LinearOpMode {
         // Convert txDeg into a turret correction (EXACT)
         double turretDeg = (-txDeg) * DIR;
         int tagid = tag.getFiducialId();
-        if (tagid == 20 && far == false) turretDeg -= 2;
-        if (tagid == 24 && far == false) turretDeg += 2;
+        if (tagid == 20 && far == false) turretDeg -= 3;
+        if (tagid == 24 && far == false) turretDeg += 3;
         if (tagid == 20 && far == true) turretDeg -= 2;
         if (tagid == 24 && far == true) turretDeg += 2;
 
-        
+
         // turretDeg -> servoDeg using gear ratio (EXACT)
         double servoDeg = turretDeg / GEAR_RATIO / 360.0;
 

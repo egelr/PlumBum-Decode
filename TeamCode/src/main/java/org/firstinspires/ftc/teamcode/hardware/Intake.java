@@ -31,7 +31,7 @@ public class Intake {
     private static final double BALL_DISTANCE_F = 4.8;
     private static final double BALL_DISTANCE_B = 4.2;
     private static final double BALL_COOLDOWN_MS = 75;
-    private static final double INTAKE_TIMEOUT_S = 2.5;
+    private static final double INTAKE_TIMEOUT_S = 2;
 
     private ElapsedTime ballCooldown = new ElapsedTime();
 
@@ -142,6 +142,66 @@ public class Intake {
         return new Intake.IntakeOn();
     }
 
+    public class IntakeOn1 implements Action {
+        private boolean initialized = false;
+        private final ElapsedTime actionTimer = new ElapsedTime();
+
+        @Override
+        public boolean run(@NonNull TelemetryPacket packet) {
+            if (!initialized) {
+                intakeMotor.setPower(1);
+                transferMotor.setPower(0.3);
+                intakeRunning = true;
+                ballCount = 0;
+                ballDetectedLastLoop = false;
+                ballCooldown.reset();
+                actionTimer.reset();
+                initialized = true;
+            }
+
+            double distance_F = sensorDistanceFront.getDistance(DistanceUnit.CM);
+            double distance_B = sensorDistanceBack.getDistance(DistanceUnit.CM);
+
+            if (intakeRunning) {
+                boolean ballPresent = (distance_F < BALL_DISTANCE_F) || (distance_B < BALL_DISTANCE_B);
+
+                if (ballPresent && !ballDetectedLastLoop &&
+                        ballCooldown.milliseconds() > BALL_COOLDOWN_MS) {
+                    ballCount++;
+                    ballCooldown.reset();
+
+                    if (ballCount >= 3) {
+                        intakeMotor.setPower(0.3);
+                        transferMotor.setPower(0);
+                        intakeRunning = false;
+                    }
+                }
+
+                ballDetectedLastLoop = ballPresent;
+            }
+
+            if (actionTimer.seconds() > 0.8 && intakeRunning) {
+                intakeMotor.setPower(0);
+                transferMotor.setPower(0);
+                intakeRunning = false;
+                packet.put("Intake Timeout Hit", true);
+            }
+
+            packet.put("Intake Distance F (cm)", distance_F);
+            packet.put("Intake Distance B (cm)", distance_B);
+            packet.put("Intake Threshold F (cm)", BALL_DISTANCE_F);
+            packet.put("Intake Threshold B (cm)", BALL_DISTANCE_B);
+            packet.put("Intake Ball Count", ballCount);
+            packet.put("Intake Ball Detected Now", (distance_F < BALL_DISTANCE_F) || (distance_B < BALL_DISTANCE_B));
+            packet.put("Intake Running", intakeRunning);
+
+            return intakeRunning;
+        }
+    }
+
+    public Action IntakeOn1() {
+        return new Intake.IntakeOn1();
+    }
     public class IntakeBack implements Action {
         private boolean initialized = false;
 

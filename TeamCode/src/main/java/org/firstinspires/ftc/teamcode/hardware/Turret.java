@@ -35,8 +35,8 @@ public class Turret {
     public class leftFar implements Action {
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
-            turretServo1.setPosition(0.79); //1
-            turretServo2.setPosition(0.79);
+            turretServo1.setPosition(0.78); //1
+            turretServo2.setPosition(0.78);
             return false;
         }
     }

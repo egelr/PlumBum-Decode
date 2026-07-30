@@ -15,13 +15,13 @@ public class Variables {
     public static final double shooterSpeedMid = 0.54; //0.64 -> 0.56
     public static final double shooterSpeedFar = 0.68; //0.8
 
-    public static final double shooterSpeedFarAuto = 0.68;
+    public static final double shooterSpeedFarAuto = 0.66;
          // start at 1.0
     public static final double shooterAngleAuto = 0.26;
     public static final double shooterAngleMid = 0.25;
     public static final double shooterAngleFar = 0.46;
 
-    public static final double shooterAngleFarAuto = 0.44;
+    public static final double shooterAngleFarAuto = 0.45;
 
 
 
