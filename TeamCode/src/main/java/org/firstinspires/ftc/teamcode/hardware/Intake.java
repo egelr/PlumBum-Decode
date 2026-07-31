@@ -180,7 +180,7 @@ public class Intake {
                 ballDetectedLastLoop = ballPresent;
             }
 
-            if (actionTimer.seconds() > 0.8 && intakeRunning) {
+            if (actionTimer.seconds() > 1 && intakeRunning) {
                 intakeMotor.setPower(0);
                 transferMotor.setPower(0);
                 intakeRunning = false;

@@ -69,6 +69,8 @@ public class StraightTeleOp extends LinearOpMode {
     private boolean ballCurrentlySeen = false;
     private static final double BALL_STUCK_TIME = 500;
     private String sorterMoveError = "";
+    private double shooterSpeedFar = 0.68; //0.8
+
 
 // ----------------------------- KICKER STATE MACHINE ----------------------------
 
@@ -277,8 +279,10 @@ public class StraightTeleOp extends LinearOpMode {
             }
 
             if (gamepad1.dpad_down){
-                armServo.setPosition(0.51);
-                armAutoClosePending = false;
+                shooterSpeedFar = shooterSpeedFar - 0.01;
+            }
+            if (gamepad1.dpad_up){
+                shooterSpeedFar = shooterSpeedFar + 0.01;
             }
 
             // ----------------------------- PATTERN BUTTONS -----------------------------
@@ -300,7 +304,7 @@ public class StraightTeleOp extends LinearOpMode {
                 far = false;
             }
             if (gamepad1.circle) {
-                targetVelocity = MAX_TICKS_PER_SEC * Variables.shooterSpeedFar;
+                targetVelocity = MAX_TICKS_PER_SEC * shooterSpeedFar;
                 shooterAnglePos = Variables.shooterAngleFar;
                 shooterAngleServo.setPosition(shooterAnglePos);
                 far = true;
@@ -313,6 +317,7 @@ public class StraightTeleOp extends LinearOpMode {
                 shooterAngleServo.setPosition(shooterAnglePos);
                 turretServo1.setPosition(0.52);
                 turretServo2.setPosition(0.52);
+                shooterSpeedFar = 0.68;
             }
 
             targetVelocity = Math.max(0, Math.min(MAX_TICKS_PER_SEC, targetVelocity));

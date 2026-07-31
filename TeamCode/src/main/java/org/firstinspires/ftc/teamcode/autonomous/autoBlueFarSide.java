@@ -79,7 +79,8 @@ public class autoBlueFarSide extends LinearOpMode {
                 .strafeToLinearHeading(new Vector2d(5, 0), Math.toRadians(0));
         TrajectoryActionBuilder BallIntake4Trajectory = Shooting3Trajectory.endTrajectory().fresh()
                 .setReversed(false)
-                .strafeToLinearHeading(new Vector2d(45, -25), Math.toRadians(0));
+                .lineToX(40)
+                .lineToX(45);
         TrajectoryActionBuilder Shooting4Trajectory = BallIntake4Trajectory.endTrajectory().fresh()
                 .setReversed(true)
                 .strafeToLinearHeading(new Vector2d(5, 0), Math.toRadians(0));
@@ -197,6 +198,7 @@ public class autoBlueFarSide extends LinearOpMode {
                         ),
                         detector.detectAprilTagAngleWithTimeout(1.0),
                         turret.adjust(),
+                        new SleepAction(0.3),
                         block.open(),
                         new SleepAction(0.3),
                         intake.IntakeHolding(),
