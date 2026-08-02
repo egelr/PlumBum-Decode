@@ -29,7 +29,7 @@ public class Intake {
     private final DistanceSensor sensorDistanceBack;
 
     private static final double BALL_DISTANCE_F = 3.4;
-    private static final double BALL_DISTANCE_B = 4.1;
+    private static final double BALL_DISTANCE_B = 3.9;
     private static final double BALL_COOLDOWN_MS = 75;
     private static final double INTAKE_TIMEOUT_S = 2;
 
@@ -104,7 +104,7 @@ public class Intake {
             if (intakeRunning) {
                 boolean ballPresent = (distance_F < BALL_DISTANCE_F) || (distance_B < BALL_DISTANCE_B);
 
-                if (ballPresent && !ballDetectedLastLoop &&
+                /*if (ballPresent && !ballDetectedLastLoop &&
                         ballCooldown.milliseconds() > BALL_COOLDOWN_MS) {
                     ballCount++;
                     ballCooldown.reset();
@@ -116,7 +116,7 @@ public class Intake {
                     }
                 }
 
-                ballDetectedLastLoop = ballPresent;
+                ballDetectedLastLoop = ballPresent;*/
             }
 
             if (actionTimer.seconds() > INTAKE_TIMEOUT_S && intakeRunning) {

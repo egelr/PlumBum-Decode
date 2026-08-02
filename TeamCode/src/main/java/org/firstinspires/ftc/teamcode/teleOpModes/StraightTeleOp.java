@@ -60,7 +60,7 @@ public class StraightTeleOp extends LinearOpMode {
     private boolean ballDetectedLastLoop = false;
     private final ElapsedTime ballCooldown = new ElapsedTime();
     private static final double BALL_DISTANCE_F = 3.4;
-    private static final double BALL_DISTANCE_B = 4.1;
+    private static final double BALL_DISTANCE_B = 3.9;
 
     private static final double BALL_COOLDOWN_MS = 100;
     private boolean intakeRunning = false;

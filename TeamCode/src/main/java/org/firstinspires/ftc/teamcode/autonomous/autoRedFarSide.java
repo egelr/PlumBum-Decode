@@ -73,17 +73,21 @@ public class autoRedFarSide extends LinearOpMode {
                 .strafeToLinearHeading(new Vector2d(5, 0), Math.toRadians(0));
         TrajectoryActionBuilder BallIntake3Trajectory = Shooting2Trajectory.endTrajectory().fresh()
                 .setReversed(false)
-                .strafeToLinearHeading(new Vector2d(45, 25), Math.toRadians(0));
+                .strafeToLinearHeading(new Vector2d(45, 30), Math.toRadians(0));
         TrajectoryActionBuilder Shooting3Trajectory = BallIntake3Trajectory.endTrajectory().fresh()
                 .setReversed(true)
                 .strafeToLinearHeading(new Vector2d(5, 0), Math.toRadians(0));
         TrajectoryActionBuilder BallIntake4Trajectory = Shooting3Trajectory.endTrajectory().fresh()
                 .setReversed(false)
-                .lineToX(40)
-                .lineToX(45);
+                .lineToX(45)
+                .waitSeconds(0.1)
+                .lineToX(48);
         TrajectoryActionBuilder Shooting4Trajectory = BallIntake4Trajectory.endTrajectory().fresh()
                 .setReversed(true)
                 .strafeToLinearHeading(new Vector2d(5, 0), Math.toRadians(0));
+        TrajectoryActionBuilder ParkingTrajectory = Shooting4Trajectory.endTrajectory().fresh()
+                .setReversed(false)
+                .lineToX(45);
 
 
 
@@ -97,6 +101,7 @@ public class autoRedFarSide extends LinearOpMode {
         Action Shooting3TrajectoryAction = Shooting3Trajectory.build();
         Action ballIntake4TrajectoryAction = BallIntake4Trajectory.build();
         Action Shooting4TrajectoryAction = Shooting4Trajectory.build();
+        Action ParkingTrajectoryAction = ParkingTrajectory.build();
 
 
 
@@ -131,7 +136,7 @@ public class autoRedFarSide extends LinearOpMode {
                         detector.switchToAprilTagPipeline(),
                         detector.detectAprilTagAngleWithTimeout(1.0),
                         turret.adjust(),
-                        new SleepAction(0.3),
+                        new SleepAction(0.4),
                         block.open(),
                         new SleepAction(0.2),
                         intake.IntakeHolding(),
@@ -150,7 +155,7 @@ public class autoRedFarSide extends LinearOpMode {
                         ),
                         detector.detectAprilTagAngleWithTimeout(1.0),
                         turret.adjust(),
-                        new SleepAction(0.3),
+                        new SleepAction(0.4),
                         block.open(),
                         new SleepAction(0.2),
                         intake.IntakeHolding(),
@@ -166,7 +171,7 @@ public class autoRedFarSide extends LinearOpMode {
                                 ),
         detector.detectAprilTagAngleWithTimeout(1.0),
                         turret.adjust(),
-                        new SleepAction(0.3),
+                        new SleepAction(0.4),
                         block.open(),
                         new SleepAction(0.2),
                         intake.IntakeHolding(),
@@ -182,7 +187,7 @@ public class autoRedFarSide extends LinearOpMode {
                         ),
                         detector.detectAprilTagAngleWithTimeout(1.0),
                         turret.adjust(),
-                        new SleepAction(0.3),
+                        new SleepAction(0.4),
                         block.open(),
                         new SleepAction(0.2),
                         intake.IntakeHolding(),
@@ -198,11 +203,13 @@ public class autoRedFarSide extends LinearOpMode {
                         ),
                         detector.detectAprilTagAngleWithTimeout(1.0),
                         turret.adjust(),
-                        new SleepAction(0.3),
+                        new SleepAction(0.4),
                         block.open(),
                         new SleepAction(0.3),
                         intake.IntakeHolding(),
-                        new SleepAction(2)
+                        new SleepAction(1.5),
+                        block.closed(),
+                        ParkingTrajectoryAction
                 )
         );
 

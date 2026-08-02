@@ -14,17 +14,14 @@ import java.util.List;
 @Config
 public class AprilTagDetector {
 
-    // Pipelines
-    public static int PATTERN_PIPELINE_INDEX = 1;   // your current pattern pipeline
-    public static int APRILTAG_PIPELINE_INDEX = 0;  // april tag pipeline
+    public static int PATTERN_PIPELINE_INDEX = 1;
+    public static int APRILTAG_PIPELINE_INDEX = 0;
 
-    // GLOBAL results
     public static volatile Integer lastTagId = null;
     public static volatile String lastPattern = null;
 
-    // NEW: GLOBAL angle from AprilTag (horizontal error, degrees)
-    // This is equivalent to tag.getTargetXDegrees() (tx)
-    public static volatile Double lastTagTxDeg = null;
+    // Tiny non-zero value when no tag is detected
+    public static volatile Double lastTagTxDeg = 1e-9;
 
     private final Limelight3A limelight;
     private final Telemetry telemetry;
@@ -43,18 +40,10 @@ public class AprilTagDetector {
         }
     }
 
-    // -------------------- NEW ACTION: switch pipeline 1 -> 0 --------------------
-    /**
-     * One-shot Action to switch Limelight to AprilTag pipeline (0).
-     * Call this in auto before you start aiming / reading tx.
-     */
     public Action switchToAprilTagPipeline() {
         return new SwitchPipelineOnceAction(APRILTAG_PIPELINE_INDEX);
     }
 
-    /**
-     * One-shot Action to switch Limelight to Pattern pipeline (1) if you ever need to go back.
-     */
     public Action switchToPatternPipeline() {
         return new SwitchPipelineOnceAction(PATTERN_PIPELINE_INDEX);
     }
@@ -72,42 +61,30 @@ public class AprilTagDetector {
             if (!done) {
                 limelight.setPollRateHz(100);
                 limelight.pipelineSwitch(pipelineIndex);
-                limelight.start(); // safe to call even if already started
-
+                limelight.start();
                 packet.put("pipelineSwitchedTo", pipelineIndex);
                 telemetry.addData("Limelight pipeline", pipelineIndex);
                 telemetry.update();
-
                 done = true;
             }
-            return false; // one-shot
+            return false;
         }
     }
 
-    // -------------------- YOUR EXISTING ACTION (pattern pipeline) --------------------
-    /**
-     * Action:
-     * - checks Limelight repeatedly
-     * - exits when tag found OR timeout reached
-     *
-     * Uses PATTERN_PIPELINE_INDEX (1)
-     */
     public Action detectWithTimeout(double timeoutSeconds) {
         return new DetectOnceWithTimeoutAction(timeoutSeconds);
     }
 
     private class DetectOnceWithTimeoutAction implements Action {
-
         private final long timeoutMs;
         private long startTime = -1;
 
         DetectOnceWithTimeoutAction(double timeoutSeconds) {
-            this.timeoutMs = (long) (timeoutSeconds * 1000);
+            this.timeoutMs = (long)(timeoutSeconds * 1000);
         }
 
         @Override
         public boolean run(TelemetryPacket packet) {
-
             if (startTime < 0) {
                 startTime = System.currentTimeMillis();
                 limelight.setPollRateHz(100);
@@ -115,76 +92,45 @@ public class AprilTagDetector {
                 limelight.start();
             }
 
-            long elapsed = System.currentTimeMillis() - startTime;
-            packet.put("elapsedMs", elapsed);
-
-            // -------- FAILSAFE TIMEOUT --------
-            if (elapsed >= timeoutMs) {
-                packet.put("timeout", true);
+            if (System.currentTimeMillis() - startTime >= timeoutMs) {
                 telemetry.addLine("AprilTag detect TIMEOUT");
                 telemetry.update();
                 return false;
             }
 
-            // -------- SINGLE CAMERA READ --------
             LLResult result = limelight.getLatestResult();
-            if (result == null) {
-                packet.put("ll", "no result");
-                return true;
-            }
+            if (result == null) return true;
 
             List<LLResultTypes.FiducialResult> tags = result.getFiducialResults();
-            if (tags == null || tags.isEmpty()) {
-                packet.put("tags", 0);
-                return true;
-            }
+            if (tags == null || tags.isEmpty()) return true;
 
             int id = tags.get(0).getFiducialId();
             String pattern = mapTagIdToPattern(id);
 
-            telemetry.addData("Seen Tag ID", id);
-            telemetry.update();
-
             if (pattern != null) {
                 lastTagId = id;
                 lastPattern = pattern;
-
-                packet.put("detected", true);
-                packet.put("tagId", lastTagId);
-                packet.put("pattern", lastPattern);
-
-                return false; // FOUND
+                return false;
             }
 
-            packet.put("ignoredTag", id);
             return true;
         }
     }
 
-    // -------------------- NEW ACTION: read AprilTag + store tx angle --------------------
-    /**
-     * Action:
-     * - ensures AprilTag pipeline (0)
-     * - reads first seen tag (or you can filter later if you want)
-     * - stores lastTagId and lastTagTxDeg
-     * - exits when found OR timeout
-     */
     public Action detectAprilTagAngleWithTimeout(double timeoutSeconds) {
         return new DetectAprilTagAngleWithTimeoutAction(timeoutSeconds);
     }
 
     private class DetectAprilTagAngleWithTimeoutAction implements Action {
-
         private final long timeoutMs;
         private long startTime = -1;
 
         DetectAprilTagAngleWithTimeoutAction(double timeoutSeconds) {
-            this.timeoutMs = (long) (timeoutSeconds * 1000);
+            this.timeoutMs = (long)(timeoutSeconds * 1000);
         }
 
         @Override
         public boolean run(TelemetryPacket packet) {
-
             if (startTime < 0) {
                 startTime = System.currentTimeMillis();
                 limelight.setPollRateHz(100);
@@ -193,10 +139,9 @@ public class AprilTagDetector {
             }
 
             long elapsed = System.currentTimeMillis() - startTime;
-            packet.put("elapsedMs", elapsed);
 
             if (elapsed >= timeoutMs) {
-                packet.put("timeout", true);
+                lastTagTxDeg = 1e-9;
                 telemetry.addLine("AprilTag ANGLE detect TIMEOUT");
                 telemetry.update();
                 return false;
@@ -204,40 +149,32 @@ public class AprilTagDetector {
 
             LLResult result = limelight.getLatestResult();
             if (result == null || !result.isValid()) {
-                packet.put("ll", "no/invalid result");
+                lastTagTxDeg = 1e-9;
                 return true;
             }
 
             List<LLResultTypes.FiducialResult> fiducials = result.getFiducialResults();
             if (fiducials == null || fiducials.isEmpty()) {
-                packet.put("fiducials", 0);
+                lastTagTxDeg = 1e-9;
                 return true;
             }
 
-            // pick first tag (same style as your teleop example)
             LLResultTypes.FiducialResult tag = fiducials.get(0);
-
             int id = tag.getFiducialId();
-            double txDeg = tag.getTargetXDegrees(); // horizontal angle error (degrees)
+            double txDeg = tag.getTargetXDegrees();
 
             lastTagId = id;
-            if (id == 24){
-                lastTagTxDeg = txDeg +2;
+            if (id == 24) {
+                lastTagTxDeg = txDeg + 2;
+            } else {
+                lastTagTxDeg = txDeg - 2;
             }
-            else {
-                lastTagTxDeg = txDeg -2;
-            }
-
-
-            packet.put("detected", true);
-            packet.put("tagId", id);
-            packet.put("txDeg", txDeg);
 
             telemetry.addData("AprilTag ID", id);
             telemetry.addData("txDeg", "%.3f", txDeg);
             telemetry.update();
 
-            return false; // FOUND -> exit
+            return false;
         }
     }
 }
